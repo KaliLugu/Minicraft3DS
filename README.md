@@ -1,7 +1,16 @@
-# Minicraft3DS
+<div align="center">
+
+<img src="icon.png" width="112" alt="">
+
+# Minicraft
+
+![Downloads](https://img.shields.io/github/downloads/KaliLugu/Minicraft3DS/total?label=downloads)
+![Latest release](https://img.shields.io/github/v/release/KaliLugu/Minicraft3DS)
 
 3DS Homebrew port of Notch's ludum dare game "Minicraft"  
-Current Version: Version 2.0.0
+Current Version: Version 2.1.0
+
+</div>
 
 ----------
 
