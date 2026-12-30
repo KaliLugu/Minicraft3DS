@@ -2,9 +2,12 @@
 
 ## Objectif
 
-Minicraft utilise, pour la taille des fonts, une technique de rendu « SDF », et du bitmap classique pour certaines tailles.
+Minicraft utilisera des fonts bitmap. La taille du texte se règle par mise à l'échelle au rendu (nette aux échelles entières) et, quand une échelle entière ne suffit pas, par une font bitmap dessinée à la taille voulue.
+Le rendu « SDF », envisagé au départ, est abandonné : le GPU de la 3DS n'a pas de fragment shader programmable, et le SDF dégrade les petites fonts pixel.
 Le but est de pouvoir redimensionner à la volée la taille des fonts afin d'avoir des textes plus petits, de rendre possible une meilleure UI de debug, l'affichage d'un changelog, et de créer une base qui permettra de rajouter des fonts personnalisées à partir de mods à l'avenir.
 Pour pouvoir utiliser ensuite ces fonts, il faut y associer des métadonnées (position des glyphes dans l'atlas, avances, kerning...) ; celles-ci sont décrites dans un format JSON facile à écrire/éditer.
+
+> **Statut** : le format et l'outil de conversion (`fonts/fonts.sh`) existent, mais le jeu ne charge pas encore les fichiers `.fnt` : le rendu actuel (`source/render/RenderText.c`) utilise toujours la police bitmap `resources/font.png`.
 
 ## Pourquoi un format dédié ?
 
@@ -39,22 +42,22 @@ C'est exactement le calcul effectué par l'option `--verify` de l'outil de conve
 
 ## `FontBinaryHeader` — 64 octets
 
-| Offset | Taille | Champ                | Type          | Description                                                                                                                          |
-| ------ | ------ | -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 0x00   | 4      | `magic`              | `char[4]`     | `"FONT"`, sans `\0` stocké. Signature à vérifier avant tout traitement.                                                              |
-| 0x04   | 2      | `version`            | `uint16_t`    | Version du format binaire (actuellement `1`). À incrémenter si le layout change.                                                     |
-| 0x06   | 2      | `flags`              | `uint16_t`    | Bit 0 (`FONT_FLAG_IS_SDF`) : police en Signed Distance Field. Bit 1 (`FONT_FLAG_KERNING_ENABLED`) : kerning actif.                   |
-| 0x08   | 2      | `glyph_count`        | `uint16_t`    | Nombre de glyphes (max 65 535).                                                                                                      |
-| 0x0A   | 2      | `kerning_fontsCount` | `uint16_t`    | Nombre de paires de kerning (max 65 535).                                                                                            |
-| 0x0C   | 2      | `atlas_width`        | `uint16_t`    | Largeur en pixels de la texture d'atlas associée.                                                                                    |
-| 0x0E   | 2      | `atlas_height`       | `uint16_t`    | Hauteur en pixels de la texture d'atlas associée.                                                                                    |
-| 0x10   | 2      | `reference_size_px`  | `uint16_t`    | Taille de cuisson (bitmap) ou taille de référence (SDF) à laquelle les coordonnées de l'atlas sont valables.                         |
-| 0x12   | 2      | `sdf_spread_px`      | `uint16_t`    | Rayon de propagation du SDF en pixels ; vaut `0` si `FONT_FLAG_IS_SDF` n'est pas actif.                                              |
-| 0x14   | 2      | `line_height`        | `uint16_t`    | Hauteur de ligne pour la mise en page du texte.                                                                                      |
-| 0x16   | 2      | `baseline_offset`    | `uint16_t`    | Décalage de la ligne de base depuis le haut de la ligne.                                                                             |
-| 0x18   | 4      | `default_char`       | `uint32_t`    | Codepoint Unicode de fallback, garanti présent dans la table de glyphes.                                                             |
-| 0x1C   | 4      | `font_id_hash`       | `uint32_t`    | Hash FNV-1a 32 bits du nom logique de la police (voir `font_ids.h`), permet l'identification sans stocker de chaîne dans le binaire. |
-| 0x20   | 32     | `reserved`           | `uint8_t[32]` | Réservé, mis à `0` à l'écriture. Permet d'étendre le format sans casser la compatibilité binaire.                                    |
+| Offset | Taille | Champ | Type | Description |
+|---|---|---|---|---|
+| 0x00 | 4 | `magic` | `char[4]` | `"FONT"`, sans `\0` stocké. Signature à vérifier avant tout traitement. |
+| 0x04 | 2 | `version` | `uint16_t` | Version du format binaire (actuellement `1`). À incrémenter si le layout change. |
+| 0x06 | 2 | `flags` | `uint16_t` | Bit 0 : réservé (ancien drapeau SDF), toujours `0`. Bit 1 (`FONT_FLAG_KERNING_ENABLED`) : kerning actif. |
+| 0x08 | 2 | `glyph_count` | `uint16_t` | Nombre de glyphes (max 65 535). |
+| 0x0A | 2 | `kerning_count` | `uint16_t` | Nombre de paires de kerning (max 65 535). |
+| 0x0C | 2 | `atlas_width` | `uint16_t` | Largeur en pixels de la texture d'atlas associée. |
+| 0x0E | 2 | `atlas_height` | `uint16_t` | Hauteur en pixels de la texture d'atlas associée. |
+| 0x10 | 2 | `reference_size_px` | `uint16_t` | Taille de cuisson de la police, à laquelle les coordonnées de l'atlas sont valables. |
+| 0x12 | 2 | `sdf_spread_px` | `uint16_t` | Inutilisé : hérité du rendu SDF abandonné, toujours `0`. |
+| 0x14 | 2 | `line_height` | `uint16_t` | Hauteur de ligne pour la mise en page du texte. |
+| 0x16 | 2 | `baseline_offset` | `uint16_t` | Décalage de la ligne de base depuis le haut de la ligne. |
+| 0x18 | 4 | `default_char` | `uint32_t` | Codepoint Unicode de fallback, garanti présent dans la table de glyphes. |
+| 0x1C | 4 | `font_id_hash` | `uint32_t` | Hash FNV-1a 32 bits du nom logique de la police (voir `font_ids.h`), permet l'identification sans stocker de chaîne dans le binaire. |
+| 0x20 | 32 | `reserved` | `uint8_t[32]` | Réservé, mis à `0` à l'écriture. Permet d'étendre le format sans casser la compatibilité binaire. |
 
 ## `FontGlyph` — 20 octets, répété `glyph_count` fois
 
@@ -85,11 +88,10 @@ Cette table optionnelle (peut être vide si `kerning_fontsCount == 0`) est **tri
 
 ## Constantes du format
 
-| Nom                         | Valeur   | Rôle                                                        |
-| --------------------------- | -------- | ----------------------------------------------------------- |
-| `FONT_MAGIC`                | `"FONT"` | Signature à vérifier en premier à la lecture d'un fichier.  |
-| `FONT_FORMAT_VERSION`       | `1`      | Valeur courante de `version`.                               |
-| `FONT_FLAG_IS_SDF`          | `1 << 0` | Bit de `flags` indiquant une police SDF.                    |
+| Nom | Valeur | Rôle |
+|---|---|---|
+| `FONT_MAGIC` | `"FONT"` | Signature à vérifier en premier à la lecture d'un fichier. |
+| `FONT_FORMAT_VERSION` | `1` | Valeur courante de `version`. |
 | `FONT_FLAG_KERNING_ENABLED` | `1 << 1` | Bit de `flags` indiquant que le kerning doit être appliqué. |
 
 ## Invariants garantis par le convertisseur
@@ -99,7 +101,6 @@ Un fichier `.fnt` produit par l'outil de conversion respecte toujours les contra
 - `magic == "FONT"` et `version == FONT_FORMAT_VERSION`.
 - Tous les `codepoint` de la table de glyphes sont **uniques** (rejet en cas de doublon).
 - `default_char` correspond à un glyphe **effectivement présent** dans la table.
-- Si `FONT_FLAG_IS_SDF` est actif, `sdf_spread_px > 0` (vérifié dès le parsing du JSON).
 - Les glyphes sont triés par `codepoint` croissant.
 - Les paires de kerning sont triées par `(first, second)` croissants.
 - `reserved[32]` est mis à zéro (aucune extension utilisée pour l'instant).
@@ -113,11 +114,9 @@ Le convertisseur attend un JSON avec trois sections : `header` (objet), `glyphs`
 {
   "header": {
     "font_id_name": "main_ui",
-    "is_sdf": true,
     "atlas_width": 512,
     "atlas_height": 512,
     "reference_size_px": 32,
-    "sdf_spread_px": 4,
     "line_height": 40,
     "baseline_offset": 30,
     "default_char": 63,
@@ -142,18 +141,16 @@ Le convertisseur attend un JSON avec trois sections : `header` (objet), `glyphs`
 
 ### Champ `header`
 
-| Champ               | Type   | Obligatoire | Défaut     | Description                                                                     |
-| ------------------- | ------ | ----------- | ---------- | ------------------------------------------------------------------------------- |
-| `font_id_name`      | string | **oui**     | —          | Nom logique de la police, hashé en FNV-1a 32 bits pour produire `font_id_hash`. |
-| `is_sdf`            | bool   | non         | `false`    | Active `FONT_FLAG_IS_SDF`. Nécessite `sdf_spread_px > 0` si vrai.               |
-| `atlas_width`       | int    | **oui**     | —          | Largeur de l'atlas en px.                                                       |
-| `atlas_height`      | int    | **oui**     | —          | Hauteur de l'atlas en px.                                                       |
-| `reference_size_px` | int    | non         | `0`        | Taille de référence/cuisson en px.                                              |
-| `sdf_spread_px`     | int    | non         | `0`        | Rayon de propagation SDF en px.                                                 |
-| `line_height`       | int    | non         | `0`        | Hauteur de ligne.                                                               |
-| `baseline_offset`   | int    | non         | `0`        | Décalage de la ligne de base.                                                   |
-| `default_char`      | int    | non         | `63` (`?`) | Codepoint de fallback.                                                          |
-| `kerning_enabled`   | bool   | non         | `false`    | Active `FONT_FLAG_KERNING_ENABLED`.                                             |
+| Champ | Type | Obligatoire | Défaut | Description |
+|---|---|---|---|---|
+| `font_id_name` | string | **oui** | — | Nom logique de la police, hashé en FNV-1a 32 bits pour produire `font_id_hash`. |
+| `atlas_width` | int | **oui** | — | Largeur de l'atlas en px. |
+| `atlas_height` | int | **oui** | — | Hauteur de l'atlas en px. |
+| `reference_size_px` | int | non | `0` | Taille de référence/cuisson en px. |
+| `line_height` | int | non | `0` | Hauteur de ligne. |
+| `baseline_offset` | int | non | `0` | Décalage de la ligne de base. |
+| `default_char` | int | non | `63` (`?`) | Codepoint de fallback. |
+| `kerning_enabled` | bool | non | `false` | Active `FONT_FLAG_KERNING_ENABLED`. |
 
 ### Éléments de `glyphs[]`
 
@@ -186,7 +183,7 @@ minicraft3ds-font-json2bin <input.json> <output.fnt> [--verify]
 - `output.fnt` : chemin du fichier binaire à générer.
 - `--verify` (optionnel) : relit immédiatement le fichier généré, vérifie le `magic` et recalcule la taille attendue (`64 + glyph_count*20 + kerning_fontsCount*12`) pour la comparer à la taille réelle du fichier. Utile en local et en CI pour détecter une régression du format ou du convertisseur.
 
-En cas d'erreur (JSON invalide, champ requis manquant, codepoint dupliqué, `default_char` introuvable, `is_sdf` sans `sdf_spread_px` valide...), l'outil affiche un message explicite sur `stderr` et quitte avec un code de retour non nul, sans écrire de fichier de sortie partiel.
+En cas d'erreur (JSON invalide, champ requis manquant, codepoint dupliqué, `default_char` introuvable...), l'outil affiche un message explicite sur `stderr` et quitte avec un code de retour non nul, sans écrire de fichier de sortie partiel.
 
 ## Utilisation côté runtime (lecture sur 3DS)
 
@@ -196,6 +193,6 @@ En cas d'erreur (JSON invalide, champ requis manquant, codepoint dupliqué, `def
 4. Caster les `kerning_fontsCount` blocs de 12 octets suivants en tableau de `FontKerningPair`.
 5. Pour dessiner un caractère : recherche binaire (`bsearch`) par `codepoint` dans le tableau de glyphes trié. Si le codepoint est absent, utiliser le glyphe de `default_char`.
 6. Pour l'espacement entre deux caractères consécutifs : recherche binaire par `(first, second)` dans la table de kerning triée ; si aucune paire ne correspond, avance standard (`xadvance`) sans ajustement.
-7. Pour le rendu à une taille d'affichage donnée : calculer `scale = taille_voulue_px / reference_size_px`, puis utiliser `sdf_spread_px` dans le shader SDF pour déterminer le seuillage des bords à cette échelle et obtenir un rendu net à n'importe quelle taille sans regénérer l'atlas.
+7. Pour le rendu à une taille d'affichage donnée : calculer `scale = taille_voulue_px / reference_size_px` et l'appliquer au dessin de chaque glyphe ainsi qu'aux offsets, avances et kerning. Le rendu est net aux échelles entières ; pour une taille intermédiaire, préférer une police cuite à cette taille.
 
 Comme le format est entièrement POD et packé sur 1 octet, aucune étape de désérialisation n'est nécessaire : le buffer lu depuis le stockage peut être utilisé directement comme tableaux de structs C, ce qui rend le chargement quasi instantané.
