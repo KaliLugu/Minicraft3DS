@@ -4,13 +4,13 @@
 #define FONT_ENTRY(name, displayName) \
     {0, name, displayName}
 
-static const fontsData _vanillaDefs[] = {
+static const fontsEntry _vanillaDefs[] = {
     FONT_ENTRY("DEFAULT", "Minicraft3ds default"),
 };
 
 static const unsigned int _vanillaCount = sizeof(_vanillaDefs) / sizeof(_vanillaDefs[0]);
 
-fontsData *g_fontsTable = NULL;
+fontsEntry *g_fontsTable = NULL;
 unsigned int g_fontsCount;
 
 void fontsTableBuild(uint8_t fontsCount) {
@@ -22,7 +22,7 @@ void fontsTableBuild(uint8_t fontsCount) {
         g_fontsCount = MAX_FONTS_ID; // to much fonts mods
     }
 
-    g_fontsTable = calloc(g_fontsCount, sizeof(fontsData));
+    g_fontsTable = calloc(g_fontsCount, sizeof(fontsEntry));
        if (!g_fontsTable) {
        g_fontsCount = 0;
        return;

@@ -11,9 +11,9 @@ typedef struct
     FontsId id; // id runtime
     const char* name;
     const char* displayName;
-} fontsData;
+} fontsEntry;
 
 extern unsigned int g_fontsCount;
-extern fontsData *g_fontsTable;
-extern void fontsTableBulid(uint8_t fontsCount);
+extern fontsEntry *g_fontsTable;
+extern void fontsTableBuild(uint8_t fontsCount);
 extern void fontsTableFree(void);
