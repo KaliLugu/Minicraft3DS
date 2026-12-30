@@ -7,8 +7,7 @@
 ![Downloads](https://img.shields.io/github/downloads/KaliLugu/Minicraft3DS/total?label=downloads)
 ![Latest release](https://img.shields.io/github/v/release/KaliLugu/Minicraft3DS)
 
-3DS Homebrew port of Notch's ludum dare game "Minicraft"  
-Current Version: Version 2.1.0
+3DS Homebrew port of Notch's ludum dare game "Minicraft"
 
 </div>
 
@@ -17,15 +16,15 @@ Current Version: Version 2.1.0
 **Download:**
 
 If you just want to download the game prebuilt check the releases tab in Github:
-<https://github.com/KaliLugu/Minicraft3DS/releases>
+[Releases](https://github.com/KaliLugu/Minicraft3DS/releases)
 
 For building the game yourself look below.  
 
 ----------
 **Setup repository**
 
-- git clone `git@github.com:KaliLugu/Minicraft3DS.git`
-- make init
+- `git clone git@github.com:KaliLugu/Minicraft3DS.git`
+- `make init`
 
 ----------
 
@@ -39,7 +38,7 @@ For building the game yourself look below.
 **Building without Docker:**
 **1. Install devkitPro and select 3DS Development**
 
-- Visit <https://devkitpro.org/wiki/Getting_Started> for more infos
+- Visit [DevkitPro get started page](https://devkitpro.org/wiki/Getting_Started) for more infos
 - On Windows I recommend using the graphical installer
 - And install atleast Minimal System, 3DS Development
 - Use the msys2.exe found in "devkitPro"/msys2 to perform all following actions
@@ -50,7 +49,7 @@ For building the game yourself look below.
 
 **4. You can now build Minicraft Homebrew Edition**
 
-- Run "make"
+- Run `make`
 
 ----------
 
